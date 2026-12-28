@@ -1,0 +1,70 @@
+plugins {
+    id 'java'
+    id 'net.neoforged.moddev' version '2.0.152'
+}
+
+version = "${minecraft_version}-${mod_version}"
+group = 'com.neighborsbear.caughtoncamera'
+base { archivesName = 'caughtoncamera' }
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+// 시험할 때만 넣는 모드
+configurations { localRuntime; runtimeClasspath.extendsFrom localRuntime }
+
+repositories {
+    exclusiveContent {
+        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+    exclusiveContent {
+        forRepository { maven { url = 'https://cursemaven.com' } }
+        filter { includeGroup 'curse.maven' }
+    }
+}
+
+sourceSets {
+    // 게임을 띄워 사진을 찍어 보는 시험용 코드. 배포하는 jar에는 들어가지 않는다.
+    devtour {
+        compileClasspath += main.output + main.compileClasspath
+        runtimeClasspath += main.output + main.runtimeClasspath
+    }
+}
+
+neoForge {
+    version = neo_version
+    addModdingDependenciesTo(sourceSets.devtour)
+    runs {
+        client { client() }
+        server { server(); programArgument '--nogui' }
+        // 전용 서버에 접속해 찍는다. 먼저 runServer를 켠다 (Dev에게 op 필요)
+        remote { client(); gameDirectory = file('run-remote'); systemProperty 'caughtoncamera.tour', 'remote'; programArguments.addAll '--width', '1280', '--height', '720', '--quickPlayMultiplayer', 'localhost' }
+        tour { client(); systemProperty 'caughtoncamera.logo', project.hasProperty('logo').toString(); gameDirectory = file('run-tour'); systemProperty 'caughtoncamera.tour', 'true'; programArguments.addAll '--width', '1280', '--height', '720' }
+    }
+    mods { "${mod_id}" { sourceSet sourceSets.main; sourceSet sourceSets.devtour } }
+}
+
+dependencies {
+    // Camera Mod는 All Rights Reserved. jar에 포함하지 않고 필요한 모드로만 참조한다.
+    implementation "maven.modrinth:camera-mod:${camera_version}"
+    // 선택 연동. -Palone을 주면 연동 모드 없이 실행한다
+    compileOnly "maven.modrinth:field-guide:${fieldguide_version}"
+    compileOnly "maven.modrinth:rural-routes:${ruralroutes_version}"
+    if (!project.hasProperty('alone')) {
+        localRuntime "maven.modrinth:field-guide:${fieldguide_version}"
+        localRuntime "maven.modrinth:rural-routes:${ruralroutes_version}"
+        file('run-libs.txt').readLines().findAll { it && !it.startsWith('#') }.each { localRuntime it }
+    }
+}
+
+processResources {
+    def props = [mod_version: mod_version]
+    inputs.properties props
+    filesMatching('META-INF/neoforge.mods.toml') { expand props }
+}
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+
+jar { from('LICENSE') { rename { 'LICENSE_caughtoncamera' } } }
+
+// 서버 콘솔에 명령을 넣을 수 있게 한다
+tasks.named('runServer') { standardInput = System.in }

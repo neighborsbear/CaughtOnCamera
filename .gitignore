@@ -1,0 +1,11 @@
+/build/
+.gradle/
+run/
+runs/
+.idea/
+*.iml
+/out/
+/bin/
+
+run-tour/
+run-remote/

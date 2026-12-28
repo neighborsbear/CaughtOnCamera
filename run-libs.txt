@@ -1,0 +1,9 @@
+# 시험할 때만 함께 켜는 모드 (Field Guide의 필수 모드, 정착지 연동)
+maven.modrinth:UaizcMKP:OrkSfQ0u
+maven.modrinth:PKoLkD98:qKd1wgzm
+maven.modrinth:ZLBHdIxU:pXseeBWB
+curse.maven:minecolonies-245506:10564905
+curse.maven:structurize-298744:10458531
+curse.maven:domum-ornamentum-527361:8784713
+curse.maven:blockui-522992:8883780
+curse.maven:multi-piston-303278:7097877

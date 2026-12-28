@@ -1,0 +1,59 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "MIT"
+
+[[mods]]
+modId = "caughtoncamera"
+version = "${mod_version}"
+displayName = "Caught on Camera"
+authors = "neighborsbear"
+logoFile = "logo.png"
+description = '''
+Photos taken with Camera Mod remember where they were taken and who was in the frame.
+Unofficial addon, not affiliated with the Camera Mod author.
+'''
+
+[[mixins]]
+config = "caughtoncamera.mixins.json"
+
+[[dependencies.caughtoncamera]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1.0,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.caughtoncamera]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1]"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.caughtoncamera]]
+modId = "camera"
+type = "required"
+versionRange = "[1.21.1-1.0.18,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.caughtoncamera]]
+modId = "fieldguide"
+type = "optional"
+versionRange = "[1.27,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.caughtoncamera]]
+modId = "ruralroutes"
+type = "optional"
+versionRange = "[1.1.0,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.caughtoncamera]]
+modId = "minecolonies"
+type = "optional"
+versionRange = "*"
+ordering = "AFTER"
+side = "BOTH"
