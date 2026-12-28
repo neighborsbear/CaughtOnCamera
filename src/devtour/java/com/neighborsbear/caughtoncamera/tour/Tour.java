@@ -189,6 +189,62 @@ public final class Tour {
         }
     }
 
+    /** 소개 글에 쓸 그림. -Pshowcase -Palone */
+    private static void showcase() {
+        Minecraft mc = Minecraft.getInstance();
+        add(100, () -> server((level, player) -> {
+            level.getGameRules().getRule(GameRules.RULE_ANNOUNCE_ADVANCEMENTS).set(false, level.getServer());
+            level.setDayTime(24000 * 11 + 1500);
+            stage = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, village.relative(Direction.NORTH, 48));
+            BlockPos cowAt = top(level, stage.offset(2, 0, 6));
+            put(level, EntityType.COW, cowAt).setYBodyRot(150);
+            put(level, EntityType.SHEEP, top(level, stage.offset(-3, 0, 8))).setYBodyRot(200);
+            put(level, EntityType.CAT, top(level, stage.offset(0, 0, 4))).setCustomName(Component.literal("Biscuit"));
+            level.getEntitiesOfClass(Mob.class, new net.minecraft.world.phys.AABB(stage).inflate(12)).forEach(m -> m.setYHeadRot(m.yBodyRot));
+            stand(level, player, stage, 0, 4);
+        }));
+        takePhoto("showcase", 0, r -> !r.subjects().isEmpty());
+        add(20, () -> server((level, player) -> {
+            player.getInventory().clearContent();
+            player.getInventory().setItem(0, PHOTOS.getFirst().copy());
+        }));
+        add(40, () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND));
+        add(5, () -> shoot("photo"));
+        add(20, () -> mc.setScreen(new TooltipScreen(mc.player.getMainHandItem())));
+        add(5, () -> shoot("tooltip"));
+        add(5, () -> mc.setScreen(null));
+        add(60, () -> server((level, player) -> {
+            // 오두막 벽
+            BlockPos wall = stage.offset(-20, 3, 0);
+            for (BlockPos p : BlockPos.betweenClosed(wall.offset(-5, -1, -1), wall.offset(5, 5, 7))) {
+                boolean floor = p.getY() < wall.getY(), roof = p.getY() == wall.getY() + 5, side = Math.abs(p.getX() - wall.getX()) == 5 || p.getZ() == wall.getZ() - 1;
+                level.setBlockAndUpdate(p, (floor ? Blocks.SPRUCE_PLANKS : roof ? Blocks.STRIPPED_SPRUCE_WOOD : side ? Blocks.OAK_PLANKS : Blocks.AIR).defaultBlockState());
+            }
+            for (int x : new int[]{-4, 4}) {
+                level.setBlockAndUpdate(wall.offset(x, 0, 0), Blocks.BARREL.defaultBlockState());
+                level.setBlockAndUpdate(wall.offset(x, 1, 0), Blocks.LANTERN.defaultBlockState());
+            }
+            ImageEntity frame = new ImageEntity(level);
+            frame.setFacing(Direction.SOUTH);
+            frame.setImagePosition(wall.offset(-2, 1, 0));
+            frame.setFrameWidth(5);
+            frame.setFrameHeight(3);
+            ItemStack photo = PHOTOS.getFirst().copy();
+            photo.set(DataComponents.CUSTOM_NAME, Component.literal("Our first village"));
+            frame.setItem(photo);
+            frame.setImageUUID(PhotoRecords.get(photo).orElseThrow().photo());
+            level.addFreshEntity(frame);
+            player.getInventory().clearContent();
+            stand(level, player, wall.offset(0, 0, 5), 180, -8);
+        }));
+        add(5, () -> mc.getToasts().clear());
+        add(5, () -> shoot("frame"));
+    }
+
+    private static BlockPos top(ServerLevel level, BlockPos pos) {
+        return level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, pos);
+    }
+
     private static void plan() {
         Minecraft mc = Minecraft.getInstance();
         add(200, () -> server((level, player) -> {
@@ -199,6 +255,10 @@ public final class Tour {
             player.getAbilities().flying = true;
             player.onUpdateAbilities();
         }));
+        if (Boolean.getBoolean("caughtoncamera.showcase")) {
+            showcase();
+            return;
+        }
         if (Boolean.getBoolean("caughtoncamera.logo")) {
             scenery();
             return;

@@ -41,7 +41,7 @@ neoForge {
         // 둘이 함께 접속해 서로를 찍는다. runServer를 켜고 runDuoA, runDuoB를 같이 켠다
         duoA { client(); gameDirectory = file('run-duo-a'); systemProperty 'caughtoncamera.tour', 'duo'; programArguments.addAll '--username', 'Dev', '--width', '1280', '--height', '720', '--quickPlayMultiplayer', 'localhost' }
         duoB { client(); gameDirectory = file('run-duo-b'); systemProperty 'caughtoncamera.tour', 'duo'; programArguments.addAll '--username', 'Dev2', '--width', '1280', '--height', '720', '--quickPlayMultiplayer', 'localhost' }
-        tour { client(); systemProperty 'caughtoncamera.logo', project.hasProperty('logo').toString(); gameDirectory = file('run-tour'); systemProperty 'caughtoncamera.tour', 'true'; programArguments.addAll '--width', '1280', '--height', '720' }
+        tour { client(); systemProperty 'caughtoncamera.logo', project.hasProperty('logo').toString(); systemProperty 'caughtoncamera.showcase', project.hasProperty('showcase').toString(); gameDirectory = file(project.hasProperty('showcase') ? 'run-showcase' : 'run-tour'); systemProperty 'caughtoncamera.tour', 'true'; programArguments.addAll '--width', '1280', '--height', '720' }
     }
     mods { "${mod_id}" { sourceSet sourceSets.main; sourceSet sourceSets.devtour } }
 }

@@ -8,5 +8,6 @@ runs/
 /bin/
 
 run-tour/
+run-showcase/
 run-remote/
 run-duo-*/

@@ -39,6 +39,7 @@ PhotoRecords.get(stack).ifPresent(record -> {
 - `./gradlew runTour`: 실제 월드에서 사진을 찍어 기록을 검사하고 화면을 `run-tour/screenshots`에 남깁니다.
 - `./gradlew runServer -Palone`을 켜고 `./gradlew runRemote -Palone`: 연동 모드 없이 전용 서버에서 찍어 봅니다.
 - `./gradlew runServer`를 켜고 `./gradlew runDuoA`와 `./gradlew runDuoB`를 함께: 두 사람이 같은 순간에 서로를 찍고 사진을 건넵니다. (`run/ops.json`에 Dev가 있어야 합니다)
+- `./gradlew runTour -Pshowcase -Palone`: 소개 글에 쓰는 그림을 `run-showcase/screenshots`에 찍습니다.
 - `-Pdynasty=<Colony Dynasty jar>`를 붙이면 Colony Dynasty와 MCA Reborn도 함께 켭니다.
 
 클라이언트와 서버 모두 설치해야 합니다. Camera Mod의 코드와 그림은 들어 있지 않으며, Camera Mod 제작자와 관계없는 비공식 애드온입니다.
