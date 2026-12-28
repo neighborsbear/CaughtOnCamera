@@ -23,7 +23,7 @@
   "caughtoncamera.configuration.coordinates": "Store coordinates",
   "caughtoncamera.configuration.coordinates.tooltip": "Store where the photographer stood. Shown only in the photo's tooltip.",
   "caughtoncamera.configuration.field_guide": "Fill the Field Guide",
-  "caughtoncamera.configuration.field_guide.tooltip": "Photographing a mob also adds it to the Field Guide.",
+  "caughtoncamera.configuration.field_guide.tooltip": "Photographing a mob or plant also adds it to the Field Guide.",
   "caughtoncamera.configuration.screen_caption": "Record on opened photos",
   "caughtoncamera.configuration.screen_caption.tooltip": "Show the record next to a photo opened from the hand or an album.",
   "caughtoncamera.configuration.frame_caption": "Record on image frames",

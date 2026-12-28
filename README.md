@@ -19,7 +19,7 @@
 사진 아이템 설명, 손이나 앨범이나 독서대에서 펼친 사진, 벽에 걸린 액자를 바라볼 때. 모루에서 사진에 붙인 이름은 액자에 제목으로 나옵니다.
 
 ## 함께 쓰면 이어지는 모드 (없어도 됩니다)
-- **Field Guide**: 찍은 생물이 도감에 등록됩니다. 서버 설정 `field_guide`로 끌 수 있습니다.
+- **Field Guide**: 찍은 생물과 식물(꽃, 버섯, 작물, 나무)이 도감에 등록됩니다. 서버 설정 `field_guide`로 끌 수 있습니다.
 - **MineColonies** (Colony Dynasty 포함): 찍힌 정착지의 이름이 장소로 남습니다.
 - **Rural Routes**: 찍힌 마을이나 정착지에 있는 무역소의 종류가 장소로 남습니다.
 
@@ -38,6 +38,8 @@ PhotoRecords.get(stack).ifPresent(record -> {
 ## 시험
 - `./gradlew runTour`: 실제 월드에서 사진을 찍어 기록을 검사하고 화면을 `run-tour/screenshots`에 남깁니다.
 - `./gradlew runServer -Palone`을 켜고 `./gradlew runRemote -Palone`: 연동 모드 없이 전용 서버에서 찍어 봅니다.
+- `./gradlew runServer`를 켜고 `./gradlew runDuoA`와 `./gradlew runDuoB`를 함께: 두 사람이 같은 순간에 서로를 찍고 사진을 건넵니다. (`run/ops.json`에 Dev가 있어야 합니다)
+- `-Pdynasty=<Colony Dynasty jar>`를 붙이면 Colony Dynasty와 MCA Reborn도 함께 켭니다.
 
 클라이언트와 서버 모두 설치해야 합니다. Camera Mod의 코드와 그림은 들어 있지 않으며, Camera Mod 제작자와 관계없는 비공식 애드온입니다.
 

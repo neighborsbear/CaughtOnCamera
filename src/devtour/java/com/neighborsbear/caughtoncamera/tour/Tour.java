@@ -217,11 +217,19 @@ public final class Tour {
             put(level, EntityType.PIG, stage.offset(6, 0, -5));
             for (BlockPos p : BlockPos.betweenClosed(stage.offset(4, 0, -4), stage.offset(8, 2, -4))) level.setBlockAndUpdate(p, Blocks.BRICKS.defaultBlockState());
             put(level, EntityType.CHICKEN, stage.offset(0, 0, 9).east(2));
+            // Colony Dynasty와 함께 켜면 마을 주민은 MCA 주민이다
+            if (ModList.get().isLoaded("mca")) put(level, mcaVillager(), stage.offset(-2, 0, 3));
+            // 식물: 양귀비와 참나무는 보이고, 파란 난초는 벽 뒤, 위더 장미는 등 뒤에 있다
+            plant(level, stage.offset(2, 0, 4), Blocks.POPPY);
+            plant(level, stage.offset(7, 0, -5), Blocks.BLUE_ORCHID);
+            plant(level, stage.offset(-2, 0, 9), Blocks.WITHER_ROSE);
+            level.setBlockAndUpdate(stage.offset(-6, 0, -6), Blocks.OAK_LOG.defaultBlockState());
+            level.setBlockAndUpdate(stage.offset(-6, 1, -6), Blocks.OAK_LEAVES.defaultBlockState().setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true));
             // 유리 뒤의 토끼는 보인다
             put(level, EntityType.RABBIT, stage.offset(-1, 0, -3));
             level.setBlockAndUpdate(stage.offset(-1, 0, -2), Blocks.GLASS.defaultBlockState());
         }));
-        takePhoto("village", 0, r -> mob(r, EntityType.COW, 2) && mob(r, EntityType.SHEEP, 1) && mob(r, EntityType.PIG, 0) && mob(r, EntityType.CHICKEN, 0)
+        takePhoto("village", 0, r -> (!ModList.get().isLoaded("mca") || r.subjects().stream().anyMatch(s -> s.type().getNamespace().equals("mca"))) && mob(r, EntityType.COW, 2) && mob(r, EntityType.SHEEP, 1) && mob(r, EntityType.PIG, 0) && mob(r, EntityType.CHICKEN, 0)
                 && mob(r, EntityType.RABBIT, 1) && r.subjects().stream().anyMatch(s -> s.name().equals(java.util.Optional.of("나비")))
                 && place(r, PhotoRecord.PlaceKind.STRUCTURE) && (!ModList.get().isLoaded("ruralroutes") || place(r, PhotoRecord.PlaceKind.TRADE_STATION)));
         // 확대하면 왼쪽 끝의 소 한 마리가 화면 밖으로 나간다
@@ -243,10 +251,20 @@ public final class Tour {
         nether();
     }
 
+    private static void plant(ServerLevel level, BlockPos pos, net.minecraft.world.level.block.Block flower) {
+        level.setBlockAndUpdate(pos.below(), Blocks.GRASS_BLOCK.defaultBlockState());
+        level.setBlockAndUpdate(pos, flower.defaultBlockState());
+    }
+
     private static Mob put(ServerLevel level, EntityType<? extends Mob> type, BlockPos pos) {
         Mob mob = type.spawn(level, pos, MobSpawnType.COMMAND);
         mob.setNoAi(true);
         return mob;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static EntityType<? extends Mob> mcaVillager() {
+        return (EntityType<? extends Mob>) EntityType.byString("mca:female_villager").orElseThrow();
     }
 
     private static void showing(Minecraft mc) {
@@ -345,9 +363,9 @@ public final class Tour {
     private static final class Guide {
         static void check(ServerPlayer player) {
             var progress = FieldGuideProgressManager.getInstance().getProgress(player);
-            for (String id : List.of("cow", "sheep", "rabbit", "pig", "chicken")) {
+            for (String id : List.of("cow", "sheep", "rabbit", "pig", "chicken", "poppy", "oak_sapling", "blue_orchid", "wither_rose", "azalea_leaves")) {
                 boolean has = progress.isUnlocked(ResourceLocation.withDefaultNamespace(id));
-                Tour.check("field guide " + id + "=" + has, has == !List.of("pig", "chicken").contains(id));
+                Tour.check("field guide " + id + "=" + has, has == !List.of("pig", "chicken", "blue_orchid", "wither_rose", "azalea_leaves").contains(id));
             }
         }
     }

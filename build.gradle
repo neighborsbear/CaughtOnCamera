@@ -38,6 +38,9 @@ neoForge {
         server { server(); programArgument '--nogui' }
         // 전용 서버에 접속해 찍는다. 먼저 runServer를 켠다 (Dev에게 op 필요)
         remote { client(); gameDirectory = file('run-remote'); systemProperty 'caughtoncamera.tour', 'remote'; programArguments.addAll '--width', '1280', '--height', '720', '--quickPlayMultiplayer', 'localhost' }
+        // 둘이 함께 접속해 서로를 찍는다. runServer를 켜고 runDuoA, runDuoB를 같이 켠다
+        duoA { client(); gameDirectory = file('run-duo-a'); systemProperty 'caughtoncamera.tour', 'duo'; programArguments.addAll '--username', 'Dev', '--width', '1280', '--height', '720', '--quickPlayMultiplayer', 'localhost' }
+        duoB { client(); gameDirectory = file('run-duo-b'); systemProperty 'caughtoncamera.tour', 'duo'; programArguments.addAll '--username', 'Dev2', '--width', '1280', '--height', '720', '--quickPlayMultiplayer', 'localhost' }
         tour { client(); systemProperty 'caughtoncamera.logo', project.hasProperty('logo').toString(); gameDirectory = file('run-tour'); systemProperty 'caughtoncamera.tour', 'true'; programArguments.addAll '--width', '1280', '--height', '720' }
     }
     mods { "${mod_id}" { sourceSet sourceSets.main; sourceSet sourceSets.devtour } }
@@ -53,6 +56,11 @@ dependencies {
         localRuntime "maven.modrinth:field-guide:${fieldguide_version}"
         localRuntime "maven.modrinth:rural-routes:${ruralroutes_version}"
         file('run-libs.txt').readLines().findAll { it && !it.startsWith('#') }.each { localRuntime it }
+        // -Pdynasty=<Colony Dynasty jar>를 주면 함께 켠다. MCA Reborn은 그 모드의 필수 모드
+        if (project.hasProperty('dynasty')) {
+            localRuntime files(project.property('dynasty'))
+            localRuntime 'maven.modrinth:minecraft-comes-alive-reborn:FBfVzW8R'
+        }
     }
 }
 

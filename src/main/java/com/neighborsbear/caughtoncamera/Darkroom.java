@@ -21,6 +21,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.neoforged.fml.ModList;
@@ -38,6 +39,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /** 셔터가 눌린 순간의 기록을 만들어 두었다가, 그림이 서버에 다 도착해 사진 아이템이 나올 때 붙인다. */
@@ -46,14 +48,14 @@ public final class Darkroom {
     public static final TagKey<Structure> IGNORED_STRUCTURES = TagKey.create(Registries.STRUCTURE, CaughtOnCamera.id("not_recorded"));
     private static final int REACH = 256, MAX_SUBJECTS = 24, MAX_PLACES = 3;
 
-    private record Pending(ServerPlayer player, PhotoRecord record) {}
+    private record Pending(ServerPlayer player, PhotoRecord record, Set<Block> blocks) {}
 
     private static final Cache<UUID, Pending> PENDING = CacheBuilder.newBuilder().maximumSize(1000).expireAfterWrite(5, TimeUnit.MINUTES).build();
 
     private Darkroom() {}
 
     static void receive(SightingPayload sighting, IPayloadContext context) {
-        if (context.player() instanceof ServerPlayer player) PENDING.put(sighting.photo(), new Pending(player, develop(player, sighting)));
+        if (context.player() instanceof ServerPlayer player) PENDING.put(sighting.photo(), new Pending(player, develop(player, sighting), blocks(player, sighting)));
     }
 
     /** 사진 아이템이 만들어질 때 불린다. 밖에서 올린 그림은 셔터가 없었으므로 기록도 없다. */
@@ -62,13 +64,13 @@ public final class Darkroom {
         if (pending == null) return;
         PENDING.invalidate(photo);
         stack.set(CaughtOnCamera.RECORD.get(), pending.record);
-        NeoForge.EVENT_BUS.post(new PhotoTakenEvent(pending.player, stack, pending.record));
+        NeoForge.EVENT_BUS.post(new PhotoTakenEvent(pending.player, stack, pending.record, pending.blocks));
     }
 
     static PhotoRecord develop(ServerPlayer player, SightingPayload sighting) {
         ServerLevel level = player.serverLevel();
         BlockPos stand = player.blockPosition();
-        List<BlockPos> points = sighting.points().stream().filter(p -> p.closerThan(stand, REACH) && level.isLoaded(p)).toList();
+        List<BlockPos> points = inReach(player, sighting.points()).toList();
 
         Map<ResourceLocation, Integer> biomes = new HashMap<>(), structures = new HashMap<>();
         Map<Place, Integer> settlements = new HashMap<>();
@@ -92,6 +94,15 @@ public final class Darkroom {
                 biomes.isEmpty() ? biome(level, stand) : most(biomes, 1).getFirst(), level.dimension(),
                 hasDays ? Optional.of(level.getDayTime()) : Optional.empty(), weather(level, stand),
                 coordinates ? Optional.of(stand) : Optional.empty());
+    }
+
+    private static Stream<BlockPos> inReach(ServerPlayer player, List<BlockPos> spots) {
+        return spots.stream().filter(p -> p.closerThan(player.blockPosition(), REACH) && player.level().isLoaded(p));
+    }
+
+    private static Set<Block> blocks(ServerPlayer player, SightingPayload sighting) {
+        return Stream.concat(inReach(player, sighting.points()), inReach(player, sighting.blocks()))
+                .map(p -> player.level().getBlockState(p).getBlock()).collect(Collectors.toSet());
     }
 
     private static List<Subject> subjects(ServerPlayer player, Collection<Integer> ids) {

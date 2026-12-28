@@ -10,7 +10,7 @@ public final class Settings {
     static {
         var server = new ModConfigSpec.Builder();
         COORDINATES = server.comment("Store where the photographer stood. Shown only in the photo's tooltip.").define("coordinates", true);
-        FIELD_GUIDE = server.comment("Photographing a mob also adds it to the Field Guide, if that mod is installed.").define("field_guide", true);
+        FIELD_GUIDE = server.comment("Photographing a mob or plant also adds it to the Field Guide, if that mod is installed.").define("field_guide", true);
         SERVER = server.build();
         var client = new ModConfigSpec.Builder();
         SCREEN_CAPTION = client.comment("Show the record next to a photo opened from the hand or an album.").define("screen_caption", true);

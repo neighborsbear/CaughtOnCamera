@@ -23,7 +23,7 @@
   "caughtoncamera.configuration.coordinates": "좌표 남기기",
   "caughtoncamera.configuration.coordinates.tooltip": "찍은 사람이 서 있던 좌표를 남깁니다. 사진 아이템 설명에만 나옵니다.",
   "caughtoncamera.configuration.field_guide": "도감에 등록",
-  "caughtoncamera.configuration.field_guide.tooltip": "찍은 몹을 Field Guide 도감에도 등록합니다.",
+  "caughtoncamera.configuration.field_guide.tooltip": "찍은 몹과 식물을 Field Guide 도감에도 등록합니다.",
   "caughtoncamera.configuration.screen_caption": "펼친 사진에 기록 보기",
   "caughtoncamera.configuration.screen_caption.tooltip": "손이나 앨범에서 펼친 사진 옆에 기록을 보여 줍니다.",
   "caughtoncamera.configuration.frame_caption": "액자에서 기록 보기",

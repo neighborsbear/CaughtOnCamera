@@ -15,15 +15,17 @@ import java.util.UUID;
  *
  * @param entities 보인 생물의 번호. 크게 나온 것부터
  * @param points   화면을 고르게 나눈 점마다 보인 블록 자리
+ * @param blocks   알아볼 만하게 찍힌 블록의 자리. 종류마다 하나
  */
-public record SightingPayload(UUID photo, List<Integer> entities, List<BlockPos> points) implements CustomPacketPayload {
-    public static final int MAX_ENTITIES = 128, MAX_POINTS = 128;
+public record SightingPayload(UUID photo, List<Integer> entities, List<BlockPos> points, List<BlockPos> blocks) implements CustomPacketPayload {
+    public static final int MAX_ENTITIES = 128, MAX_POINTS = 128, MAX_BLOCKS = 128;
 
     public static final Type<SightingPayload> TYPE = new Type<>(CaughtOnCamera.id("sighting"));
     public static final StreamCodec<ByteBuf, SightingPayload> STREAM_CODEC = StreamCodec.composite(
             UUIDUtil.STREAM_CODEC, SightingPayload::photo,
             ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(MAX_ENTITIES)), SightingPayload::entities,
             BlockPos.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_POINTS)), SightingPayload::points,
+            BlockPos.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_BLOCKS)), SightingPayload::blocks,
             SightingPayload::new);
 
     @Override

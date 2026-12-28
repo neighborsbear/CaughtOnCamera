@@ -29,7 +29,7 @@ public final class CaughtOnCamera {
     public CaughtOnCamera(IEventBus bus, ModContainer container) {
         COMPONENTS.register(bus);
         bus.addListener((RegisterPayloadHandlersEvent event) ->
-                event.registrar("1").playToServer(SightingPayload.TYPE, SightingPayload.STREAM_CODEC, Darkroom::receive));
+                event.registrar("2").playToServer(SightingPayload.TYPE, SightingPayload.STREAM_CODEC, Darkroom::receive));
         container.registerConfig(ModConfig.Type.SERVER, Settings.SERVER);
         container.registerConfig(ModConfig.Type.CLIENT, Settings.CLIENT);
         if (ModList.get().isLoaded("fieldguide")) NeoForge.EVENT_BUS.addListener(FieldGuideCompat::photoTaken);

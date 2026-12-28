@@ -4,15 +4,19 @@ import com.neighborsbear.caughtoncamera.CaughtOnCamera;
 import com.neighborsbear.caughtoncamera.SightingPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -22,7 +26,9 @@ import org.joml.Vector4f;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /** 셔터가 눌린 그 화면의 행렬로 무엇이 실제로 보였는지 가려낸다. 확대와 화면 비율이 그대로 반영된다. */
@@ -32,6 +38,9 @@ public final class Viewfinder {
     private static final float MIN_HEIGHT = 0.015F;
     private static final int COLUMNS = 13, ROWS = 9;
     private static final double REACH = 192;
+    private static final int CLOSE = 32, MAX_TRIES = 2000;
+    /** 시야각이 기본값인 70도일 때의 {@link #scale} */
+    private static final double NORMAL_SCALE = 1 / Math.tan(Math.toRadians(35));
 
     /** 월드 좌표에서 카메라 자리를 뺀 값을 화면 자리로 옮긴다 */
     private static Matrix4f view = new Matrix4f();
@@ -49,7 +58,8 @@ public final class Viewfinder {
     public static void shutter(UUID photo) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) return;
-        PacketDistributor.sendToServer(new SightingPayload(photo, entities(mc), points(mc)));
+        PacketDistributor.sendToServer(new SightingPayload(photo, entities(mc), points(mc),
+                ModList.get().isLoaded("fieldguide") ? blocks(mc) : List.of()));
     }
 
     private static List<Integer> entities(Minecraft mc) {
@@ -105,6 +115,45 @@ public final class Viewfinder {
 
     private static boolean blocked(Level level, Vec3 point, Minecraft mc) {
         return level.clip(new ClipContext(eye, point, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, mc.player)).getType() != HitResult.Type.MISS;
+    }
+
+    /**
+     * 꽃처럼 작은 것은 고르게 나눈 점 사이로 빠지므로, 가까운 블록은 하나씩 본다. 종류마다 가장 가까이 보인 자리 하나.
+     * 나무처럼 큰 것은 멀어도 {@link #points}에 걸린다.
+     */
+    private static List<BlockPos> blocks(Minecraft mc) {
+        // 확대하면 더 멀리 있는 것도 크게 찍힌다
+        int reach = (int) Math.clamp(CLOSE * scale() / NORMAL_SCALE, CLOSE, 2 * CLOSE);
+        BlockPos center = BlockPos.containing(eye);
+        var frustum = mc.levelRenderer.getFrustum();
+        Map<Block, List<BlockPos>> spots = new HashMap<>();
+        SectionPos.cube(SectionPos.of(center), reach / 16 + 1).forEach(section -> {
+            if (section.y() < mc.level.getMinSection() || section.y() >= mc.level.getMaxSection()) return;
+            var blocks = mc.level.getChunk(section.x(), section.z()).getSection(mc.level.getSectionIndexFromSectionY(section.y()));
+            BlockPos corner = section.origin();
+            if (blocks.hasOnlyAir() || !frustum.isVisible(new AABB(corner).expandTowards(15, 15, 15))) return;
+            for (BlockPos inside : BlockPos.betweenClosed(0, 0, 0, 15, 15, 15)) {
+                BlockState state = blocks.getBlockState(inside.getX(), inside.getY(), inside.getZ());
+                // 꽉 찬 블록은 크므로 점에 맡긴다
+                if (state.isAir() || state.canOcclude()) continue;
+                BlockPos pos = corner.offset(inside);
+                if (pos.closerThan(center, reach)) spots.computeIfAbsent(state.getBlock(), block -> new ArrayList<>()).add(pos);
+            }
+        });
+        List<BlockPos> seen = new ArrayList<>();
+        for (List<BlockPos> same : spots.values())
+            same.stream().filter(pos -> inPicture(pos.getCenter())).sorted(Comparator.comparingDouble(pos -> pos.distSqr(center))).limit(MAX_TRIES).filter(pos -> visible(mc, pos)).findFirst().ifPresent(seen::add);
+        return seen.stream().sorted(Comparator.comparingDouble(pos -> pos.distSqr(center))).limit(SightingPayload.MAX_BLOCKS).toList();
+    }
+
+    private static boolean visible(Minecraft mc, BlockPos pos) {
+        var shape = mc.level.getBlockState(pos).getShape(mc.level, pos);
+        if (shape.isEmpty()) return false;
+        AABB box = shape.bounds().move(pos);
+        Vec3 middle = box.getCenter();
+        if (!inPicture(middle) || box.getSize() / Math.max(0.1, middle.distanceTo(eye)) * scale() / 2 < MIN_HEIGHT) return false;
+        var hit = mc.level.clip(new ClipContext(eye, middle, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, mc.player));
+        return hit.getType() == HitResult.Type.MISS || hit.getBlockPos().equals(pos);
     }
 
     private static List<BlockPos> points(Minecraft mc) {
