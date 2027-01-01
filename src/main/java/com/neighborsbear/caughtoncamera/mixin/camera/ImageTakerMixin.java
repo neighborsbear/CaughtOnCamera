@@ -1,4 +1,4 @@
-package com.neighborsbear.caughtoncamera.mixin;
+package com.neighborsbear.caughtoncamera.mixin.camera;
 
 import com.neighborsbear.caughtoncamera.client.Viewfinder;
 import de.maxhenkel.camera.ImageTaker;

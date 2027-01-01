@@ -1,6 +1,6 @@
 {
   "required": true,
-  "package": "com.neighborsbear.caughtoncamera.mixin",
+  "package": "com.neighborsbear.caughtoncamera.mixin.camera",
   "compatibilityLevel": "JAVA_21",
   "minVersion": "0.8",
   "mixins": ["ImageDataMixin", "AlbumItemMixin"],

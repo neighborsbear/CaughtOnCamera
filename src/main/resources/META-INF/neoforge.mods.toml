@@ -9,12 +9,17 @@ displayName = "Caught on Camera"
 authors = "neighborsbear"
 logoFile = "logo.png"
 description = '''
-Photos taken with Camera Mod remember where they were taken and who was in the frame.
-Unofficial addon, not affiliated with the Camera Mod author.
+Photos taken with Camera Mod or Camerapture remember where they were taken and who was in the frame.
+Works with either mod installed, or both. Unofficial addon, not affiliated with the Camera Mod or Camerapture authors.
 '''
 
 [[mixins]]
-config = "caughtoncamera.mixins.json"
+config = "caughtoncamera.camera.mixins.json"
+requiredMods = ["camera"]
+
+[[mixins]]
+config = "caughtoncamera.camerapture.mixins.json"
+requiredMods = ["camerapture"]
 
 [[dependencies.caughtoncamera]]
 modId = "neoforge"
@@ -32,8 +37,15 @@ side = "BOTH"
 
 [[dependencies.caughtoncamera]]
 modId = "camera"
-type = "required"
+type = "optional"
 versionRange = "[1.21.1-1.0.18,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.caughtoncamera]]
+modId = "camerapture"
+type = "optional"
+versionRange = "[1.10.12,)"
 ordering = "AFTER"
 side = "BOTH"
 

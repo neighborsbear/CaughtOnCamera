@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "package": "com.neighborsbear.caughtoncamera.mixin.camerapture",
+  "compatibilityLevel": "JAVA_21",
+  "minVersion": "0.8",
+  "mixins": ["CameraptureInventoryMixin"],
+  "client": ["PictureTakerMixin", "PictureScreenMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

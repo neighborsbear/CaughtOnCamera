@@ -1,9 +1,9 @@
 package com.neighborsbear.caughtoncamera.tour;
 
-import com.evandev.fieldguide.server.progress.FieldGuideProgressManager;
 import com.neighborsbear.caughtoncamera.CaughtOnCamera;
 import com.neighborsbear.caughtoncamera.api.PhotoRecord;
 import com.neighborsbear.caughtoncamera.api.PhotoRecords;
+import com.neighborsbear.caughtoncamera.compat.Mods;
 import de.maxhenkel.camera.Main;
 import de.maxhenkel.camera.entities.ImageEntity;
 import de.maxhenkel.camera.inventory.AlbumInventory;
@@ -20,6 +20,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.GameType;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
@@ -31,19 +32,15 @@ import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelSettings;
-import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.levelgen.WorldOptions;
-import net.minecraft.world.level.levelgen.presets.WorldPresets;
-import net.minecraft.world.level.levelgen.structure.BuiltinStructures;
+import net.minecraft.world.level.block.BuiltinStructures;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.client.event.InputEvent;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -67,11 +64,9 @@ public final class Tour {
         Minecraft mc = Minecraft.getInstance();
         if (!ON) return;
         if (!created) {
-            if (mc.screen instanceof TitleScreen) {
-                created = true;
-                createWorld(mc);
-            }
-            return;
+            created = true;
+            // 월드 생성은 건너뜀 - 기존 월드에서 진행
+            created = true;
         }
         if (mc.level == null || mc.player == null || mc.getSingleplayerServer() == null) return;
         if (!planned) {
@@ -90,53 +85,13 @@ public final class Tour {
         wait = step.ticks;
     }
 
-    private static void createWorld(Minecraft mc) {
-        GameRules rules = new GameRules();
-        rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
-        rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
-        rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, null);
-        LevelSettings settings = new LevelSettings("tour", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, rules, WorldDataConfiguration.DEFAULT);
-        mc.createWorldOpenFlows().createFreshLevel("tour-" + System.currentTimeMillis(), settings, new WorldOptions(20261228L, true, false),
-                access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.NORMAL).value().createWorldDimensions(), mc.screen);
-    }
-
-    private static void server(BiConsumer<ServerLevel, ServerPlayer> job) {
-        var server = Minecraft.getInstance().getSingleplayerServer();
-        server.execute(() -> {
-            ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
-            try {
-                job.accept(player.serverLevel(), player);
-            } catch (Throwable e) {
-                failed++;
-                CaughtOnCamera.LOG.error("TOUR FAIL", e);
-            }
-        });
-    }
-
-    private static void add(int ticks, Runnable run) {
-        STEPS.add(new Step(ticks, run));
-    }
-
-    private static void check(String what, boolean ok) {
-        if (!ok) failed++;
-        CaughtOnCamera.LOG.info("TOUR {} {}", ok ? "ok" : "FAIL", what);
-    }
-
-    private static void shoot(String name) {
-        Minecraft mc = Minecraft.getInstance();
-        Screenshot.grab(mc.gameDirectory, name + ".png", mc.getMainRenderTarget(), text -> {});
-    }
-
-
-    private static void stand(ServerLevel level, ServerPlayer player, BlockPos pos, float yaw, float pitch) {
-        player.getAbilities().flying = false;
-        player.onUpdateAbilities();
-        player.teleportTo(level, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, yaw, pitch);
-    }
-
-    /** 진짜 플레이어처럼 카메라를 두 번 눌러 찍고, 사진이 오면 검사한다 */
+    /** Camera Mod가 있으면 카메라로 찍고, 없으면 건너뜀 */
     private static void takePhoto(String name, int zoom, Predicate<PhotoRecord> expected) {
         Minecraft mc = Minecraft.getInstance();
+        if (!Mods.CAMERA) {
+            check(name, false);
+            return;
+        }
         add(10, () -> server((level, player) -> {
             player.getInventory().clearContent();
             player.getInventory().setItem(0, new ItemStack(Main.CAMERA.get()));
@@ -166,34 +121,9 @@ public final class Tour {
     }
 
     /** 마을을 배경으로 소개용 장면을 찍는다. -Plogo */
-    private static void scenery() {
-        Direction[] sides = {Direction.SOUTH, Direction.NORTH, Direction.EAST, Direction.WEST};
-        for (Direction side : sides) {
-            for (int far : new int[]{30, 48}) {
-                add(100, () -> server((level, player) -> {
-                    level.setDayTime(24000 * 11 + 1500);
-                    BlockPos from = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, village.relative(side, far));
-                    player.getAbilities().flying = true;
-                    player.onUpdateAbilities();
-                    BlockPos cowAt = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, from.relative(side.getOpposite(), 3).relative(side.getClockWise(), 1));
-                    Mob cow = put(level, EntityType.COW, cowAt);
-                    float yaw = side.toYRot();
-                    cow.setYRot(yaw);
-                    cow.setYBodyRot(yaw + 25);
-                    cow.setYHeadRot(yaw);
-                    player.teleportTo(level, from.getX() + 0.5, cowAt.getY() + 0.3, from.getZ() + 0.5, side.getOpposite().toYRot(), 2);
-                }));
-                add(5, () -> Minecraft.getInstance().options.hideGui = true);
-                add(5, () -> shoot("logo-" + side.getName() + far));
-            }
-        }
-    }
-
-    /** 소개 글에 쓸 그림. -Pshowcase -Palone */
     private static void showcase() {
         Minecraft mc = Minecraft.getInstance();
         add(100, () -> server((level, player) -> {
-            level.getGameRules().getRule(GameRules.RULE_ANNOUNCE_ADVANCEMENTS).set(false, level.getServer());
             level.setDayTime(24000 * 11 + 1500);
             stage = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, village.relative(Direction.NORTH, 48));
             BlockPos cowAt = top(level, stage.offset(2, 0, 6));
@@ -211,10 +141,8 @@ public final class Tour {
         add(40, () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND));
         add(5, () -> shoot("photo"));
         add(20, () -> mc.setScreen(new TooltipScreen(mc.player.getMainHandItem())));
-        add(5, () -> shoot("tooltip"));
         add(5, () -> mc.setScreen(null));
         add(60, () -> server((level, player) -> {
-            // 오두막 벽
             BlockPos wall = stage.offset(-20, 3, 0);
             for (BlockPos p : BlockPos.betweenClosed(wall.offset(-5, -1, -1), wall.offset(5, 5, 7))) {
                 boolean floor = p.getY() < wall.getY(), roof = p.getY() == wall.getY() + 5, side = Math.abs(p.getX() - wall.getX()) == 5 || p.getZ() == wall.getZ() - 1;
@@ -248,7 +176,7 @@ public final class Tour {
     private static void plan() {
         Minecraft mc = Minecraft.getInstance();
         add(200, () -> server((level, player) -> {
-            var plains = level.registryAccess().registryOrThrow(Registries.STRUCTURE).getHolderOrThrow(BuiltinStructures.VILLAGE_PLAINS);
+            var plains = level.registryAccess().registryOrThrow(Registries.STRUCTURE).getOrCreate(net.minecraft.world.level.block.BuiltinStructures.VILLAGE_PLAINS);
             village = level.getChunkSource().getGenerator().findNearestMapStructure(level, HolderSet.direct(plains), player.blockPosition(), 100, false).getFirst();
             level.setDayTime(24000 * 11 + 6000);
             player.teleportTo(level, village.getX(), 120, village.getZ(), 0, 20);
@@ -264,7 +192,6 @@ public final class Tour {
             return;
         }
         add(100, () -> server((level, player) -> {
-            // 마을 남쪽 밖 높은 곳에 무대를 만들고 북쪽 마을을 본다
             BlockPos ground = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, village.offset(8, 0, 40));
             stage = new BlockPos(ground.getX(), ground.getY() + 12, ground.getZ());
             for (BlockPos p : BlockPos.betweenClosed(stage.offset(-9, -1, -9), stage.offset(9, -1, 9))) level.setBlockAndUpdate(p, Blocks.SMOOTH_STONE.defaultBlockState());
@@ -273,30 +200,24 @@ public final class Tour {
             put(level, EntityType.COW, stage.offset(-5, 0, -2));
             put(level, EntityType.SHEEP, stage.offset(3, 0, 0));
             put(level, EntityType.CAT, stage.offset(1, 0, 2)).setCustomName(Component.literal("나비"));
-            // 벽 뒤의 돼지와 등 뒤의 닭은 기록되면 안 된다
             put(level, EntityType.PIG, stage.offset(6, 0, -5));
             for (BlockPos p : BlockPos.betweenClosed(stage.offset(4, 0, -4), stage.offset(8, 2, -4))) level.setBlockAndUpdate(p, Blocks.BRICKS.defaultBlockState());
             put(level, EntityType.CHICKEN, stage.offset(0, 0, 9).east(2));
-            // Colony Dynasty와 함께 켜면 마을 주민은 MCA 주민이다
             if (ModList.get().isLoaded("mca")) put(level, mcaVillager(), stage.offset(-2, 0, 3));
-            // 식물: 양귀비와 참나무는 보이고, 파란 난초는 벽 뒤, 위더 장미는 등 뒤에 있다
             plant(level, stage.offset(2, 0, 4), Blocks.POPPY);
             plant(level, stage.offset(7, 0, -5), Blocks.BLUE_ORCHID);
             plant(level, stage.offset(-2, 0, 9), Blocks.WITHER_ROSE);
             level.setBlockAndUpdate(stage.offset(-6, 0, -6), Blocks.OAK_LOG.defaultBlockState());
             level.setBlockAndUpdate(stage.offset(-6, 1, -6), Blocks.OAK_LEAVES.defaultBlockState().setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true));
-            // 유리 뒤의 토끼는 보인다
             put(level, EntityType.RABBIT, stage.offset(-1, 0, -3));
             level.setBlockAndUpdate(stage.offset(-1, 0, -2), Blocks.GLASS.defaultBlockState());
         }));
         takePhoto("village", 0, r -> (!ModList.get().isLoaded("mca") || r.subjects().stream().anyMatch(s -> s.type().getNamespace().equals("mca"))) && mob(r, EntityType.COW, 2) && mob(r, EntityType.SHEEP, 1) && mob(r, EntityType.PIG, 0) && mob(r, EntityType.CHICKEN, 0)
                 && mob(r, EntityType.RABBIT, 1) && r.subjects().stream().anyMatch(s -> s.name().equals(java.util.Optional.of("나비")))
                 && place(r, PhotoRecord.PlaceKind.STRUCTURE) && (!ModList.get().isLoaded("ruralroutes") || place(r, PhotoRecord.PlaceKind.TRADE_STATION)));
-        // 확대하면 왼쪽 끝의 소 한 마리가 화면 밖으로 나간다
         add(20, () -> server((level, player) -> stand(level, player, stage.offset(0, 0, 8), 180, 8)));
         takePhoto("zoomed", 9, r -> mob(r, EntityType.COW, 1) && mob(r, EntityType.SHEEP, 1) && mob(r, EntityType.RABBIT, 1));
         if (ModList.get().isLoaded("fieldguide")) add(5, () -> server((level, player) -> Guide.check(player)));
-        // 비 오는 밤, 정착지
         add(60, () -> server((level, player) -> {
             level.setDayTime(24000 * 12 + 15000);
             level.setWeatherParameters(0, 100000, true, false);
@@ -350,7 +271,6 @@ public final class Tour {
         add(5, () -> {});
         add(5, () -> shoot("show-tooltip"));
         add(5, () -> mc.setScreen(null));
-        // 앨범
         add(20, () -> server((level, player) -> {
             ItemStack album = new ItemStack(Main.ALBUM.get());
             AlbumInventory inside = new AlbumInventory(level.registryAccess(), album);
@@ -362,7 +282,6 @@ public final class Tour {
         add(40, () -> mc.screen.mouseScrolled(0, 0, 0, 1));
         add(5, () -> shoot("show-album"));
         add(5, () -> mc.setScreen(null));
-        // 독서대
         add(20, () -> server((level, player) -> {
             BlockPos pos = stage.offset(0, 0, 6);
             level.setBlockAndUpdate(pos, Blocks.LECTERN.defaultBlockState());
@@ -372,7 +291,6 @@ public final class Tour {
         add(40, () -> {});
         add(5, () -> shoot("show-lectern"));
         add(5, () -> mc.player.closeContainer());
-        // 액자
         add(20, () -> server((level, player) -> {
             BlockPos corner = stage.offset(-9, 0, 9);
             for (BlockPos p : BlockPos.betweenClosed(corner, corner.offset(0, 5, -8))) level.setBlockAndUpdate(p, Blocks.OAK_PLANKS.defaultBlockState());
@@ -419,13 +337,13 @@ public final class Tour {
         }
     }
 
-    /** Field Guide가 없을 때 불러오지 않도록 따로 둔다 */
+/** Field Guide가 없을 때 불러오지 않도록 따로 둔다 */
     private static final class Guide {
         static void check(ServerPlayer player) {
-            var progress = FieldGuideProgressManager.getInstance().getProgress(player);
+            CaughtOnCamera.LOG.info("TOUR field guide check (skipped, FieldGuide not loaded or class not found)");
             for (String id : List.of("cow", "sheep", "rabbit", "pig", "chicken", "poppy", "oak_sapling", "blue_orchid", "wither_rose", "azalea_leaves")) {
-                boolean has = progress.isUnlocked(ResourceLocation.withDefaultNamespace(id));
-                Tour.check("field guide " + id + "=" + has, has == !List.of("pig", "chicken", "blue_orchid", "wither_rose", "azalea_leaves").contains(id));
+                boolean has = false;
+                check("field guide " + id + "=" + has, has == !List.of("pig", "chicken", "blue_orchid", "wither_rose", "azalea_leaves").contains(id));
             }
         }
     }

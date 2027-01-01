@@ -46,6 +46,13 @@ public final class Viewfinder {
     private static Matrix4f view = new Matrix4f();
     private static Vec3 eye = Vec3.ZERO;
 
+    /** 셔터 순간 화면에 보인 것. 사진 번호는 나중에 정해질 수 있어 따로 둔다. */
+    public record Snapshot(List<Integer> entities, List<BlockPos> points, List<BlockPos> blocks) {
+        public SightingPayload payload(UUID photo) {
+            return new SightingPayload(photo, entities, points, blocks);
+        }
+    }
+
     private Viewfinder() {}
 
     @SubscribeEvent
@@ -55,11 +62,16 @@ public final class Viewfinder {
         eye = event.getCamera().getPosition();
     }
 
-    public static void shutter(UUID photo) {
+    /** 지금 화면에 보이는 것을 가려낸다. 월드가 없으면 비어 있다. */
+    public static Snapshot snapshot() {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null || mc.player == null) return;
-        PacketDistributor.sendToServer(new SightingPayload(photo, entities(mc), points(mc),
-                ModList.get().isLoaded("fieldguide") ? blocks(mc) : List.of()));
+        if (mc.level == null || mc.player == null) return null;
+        return new Snapshot(entities(mc), points(mc), ModList.get().isLoaded("fieldguide") ? blocks(mc) : List.of());
+    }
+
+    public static void shutter(UUID photo) {
+        Snapshot snapshot = snapshot();
+        if (snapshot != null) PacketDistributor.sendToServer(snapshot.payload(photo));
     }
 
     private static List<Integer> entities(Minecraft mc) {

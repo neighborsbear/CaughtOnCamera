@@ -1,11 +1,11 @@
 package com.neighborsbear.caughtoncamera.client;
 
-import com.neighborsbear.caughtoncamera.CaughtOnCamera;
 import com.neighborsbear.caughtoncamera.Settings;
 import com.neighborsbear.caughtoncamera.api.PhotoRecord;
 import com.neighborsbear.caughtoncamera.api.PhotoRecords;
-import de.maxhenkel.camera.entities.ImageEntity;
-import de.maxhenkel.camera.gui.LecternAlbumScreen;
+import com.neighborsbear.caughtoncamera.compat.CameraModCompat;
+import com.neighborsbear.caughtoncamera.compat.CameraptureCompat;
+import com.neighborsbear.caughtoncamera.compat.Mods;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -31,6 +31,8 @@ import java.util.UUID;
 public final class Captions {
     private static final double FRAME_REACH = 12;
     private static final int LINE = 10, WHITE = 0xFFFFFFFF, GRAY = 0xFFB8B8B8;
+    /** Camerapture 사진 화면에서 사진 아래에 남는 띠의 높이 */
+    private static final int CAMERAPTURE_BAND = 24;
 
     /** 펼친 화면은 사진 번호만 알고 있어서, 번호로 기록을 찾는다 */
     private static final Map<UUID, PhotoRecord> KNOWN = new LinkedHashMap<>(16, 0.75F, true) {
@@ -78,19 +80,31 @@ public final class Captions {
         return Component.translatable(Words.KEY + "tooltip." + key, value.copy().withStyle(ChatFormatting.DARK_GRAY)).withStyle(ChatFormatting.GRAY);
     }
 
-    /** 사진은 화면 가운데 80%에 그려진다. 남는 아래쪽에 적고, 독서대에서는 단추를 피해 위쪽에 적는다. */
+    /** Camera Mod 사진은 화면 가운데 80%에 그려진다. 남는 아래쪽에 적고, 독서대에서는 단추를 피해 위쪽에 적는다. */
     public static void underPhoto(GuiGraphics graphics, int width, int height, float z, UUID photo) {
         PhotoRecord record = known(photo);
         if (record == null || !Settings.SCREEN_CAPTION.get()) return;
         Font font = Minecraft.getInstance().font;
         List<Component> lines = lines(font, record, null, (int) (width * 0.9));
         int margin = height / 10, tall = lines.size() * LINE - 1;
-        boolean lectern = Minecraft.getInstance().screen instanceof LecternAlbumScreen;
+        boolean lectern = Mods.CAMERA && CameraModCompat.isLecternAlbumScreen(Minecraft.getInstance().screen);
         int y = Math.max(0, (margin - tall) / 2) + (lectern ? 0 : height - margin);
         graphics.pose().pushPose();
         graphics.pose().translate(0, 0, z + 1);
         draw(graphics, font, lines, width / 2, y);
         graphics.pose().popPose();
+    }
+
+    /** Camerapture 사진 화면은 사진 아래에 24픽셀 띠가 비어 있다. 독서대에서는 띠의 단추를 피해 위쪽 띠에 적는다. */
+    public static void underCamerapturePhoto(GuiGraphics graphics, int width, int height, ItemStack photo, boolean lectern) {
+        if (!Settings.SCREEN_CAPTION.get()) return;
+        PhotoRecord record = PhotoRecords.get(photo).orElse(null);
+        if (record == null) return;
+        Font font = Minecraft.getInstance().font;
+        List<Component> lines = lines(font, record, null, (int) (width * 0.9));
+        int tall = lines.size() * LINE - 1;
+        int top = lectern ? 0 : height - CAMERAPTURE_BAND;
+        draw(graphics, font, lines, width / 2, top + Math.max(0, (CAMERAPTURE_BAND - tall) / 2));
     }
 
     static void onFrame(GuiGraphics graphics, DeltaTracker delta) {
@@ -113,7 +127,10 @@ public final class Captions {
         HitResult wall = mc.level.clip(new ClipContext(eye, eye.add(look), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, mc.player));
         EntityHitResult hit = ProjectileUtil.getEntityHitResult(mc.player, eye, wall.getLocation(), mc.player.getBoundingBox().expandTowards(look).inflate(1),
                 entity -> !entity.isSpectator() && entity.isPickable(), FRAME_REACH * FRAME_REACH);
-        return hit != null && hit.getEntity() instanceof ImageEntity frame ? frame.getItem() : ItemStack.EMPTY;
+        if (hit == null) return ItemStack.EMPTY;
+        ItemStack photo = Mods.CAMERA ? CameraModCompat.framePhoto(hit.getEntity()) : ItemStack.EMPTY;
+        if (photo.isEmpty() && Mods.CAMERAPTURE) photo = CameraptureCompat.framePhoto(hit.getEntity());
+        return photo;
     }
 
     /** 첫 줄은 어디서 언제, 둘째 줄은 누가 찍혔는지 */

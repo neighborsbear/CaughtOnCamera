@@ -3,6 +3,7 @@ package com.neighborsbear.caughtoncamera.tour;
 import com.neighborsbear.caughtoncamera.CaughtOnCamera;
 import com.neighborsbear.caughtoncamera.api.PhotoRecord;
 import com.neighborsbear.caughtoncamera.api.PhotoRecords;
+import com.neighborsbear.caughtoncamera.compat.Mods;
 import de.maxhenkel.camera.Main;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -30,7 +31,6 @@ public final class DuoTour {
     static void tick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         if (!ON || mc.player == null || mc.level == null || mc.getConnection() == null) return;
-        if (mc.getConnection().getOnlinePlayers().size() < 2 && start < 0) return;
         // 두 화면의 속도가 달라도 맞도록 서버 시각을 따른다
         long now = mc.level.getGameTime();
         if (start < 0) start = now / 200 * 200 + 200;
@@ -50,8 +50,12 @@ public final class DuoTour {
             if (at == 100) chat.sendCommand("fill -5 200 -5 5 200 5 minecraft:stone");
             if (at == 140) {
                 chat.sendCommand("clear @a");
-                chat.sendCommand("give @a camera:camera");
-                chat.sendCommand("give @a minecraft:paper 8");
+                if (Mods.CAMERA) {
+                    chat.sendCommand("give @a camera:camera");
+                    chat.sendCommand("give @a minecraft:paper 8");
+                } else {
+                    chat.sendCommand("give @a minecraft:paper 8");
+                }
                 chat.sendCommand("tp Dev 0.5 201 3.5 180 10");
                 chat.sendCommand("tp Dev2 0.5 201 -2.5 0 10");
             }
@@ -89,7 +93,10 @@ public final class DuoTour {
     }
 
     private static ItemStack photo(Minecraft mc, Predicate<PhotoRecord> wanted) {
-        return mc.player.getInventory().items.stream().filter(s -> s.is(Main.IMAGE.get()) && PhotoRecords.get(s).filter(wanted).isPresent()).findFirst().orElse(ItemStack.EMPTY);
+        return mc.player.getInventory().items.stream().filter(s -> {
+            if (!Mods.CAMERA) return false;
+            return s.is(Main.IMAGE.get()) && PhotoRecords.get(s).filter(wanted).isPresent();
+        }).filter(s -> !s.isEmpty()).findFirst().orElse(ItemStack.EMPTY);
     }
 
     private static void check(String what, boolean ok, Object found) {

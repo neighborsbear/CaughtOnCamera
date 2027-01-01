@@ -1,4 +1,4 @@
-package com.neighborsbear.caughtoncamera.mixin;
+package com.neighborsbear.caughtoncamera.mixin.camera;
 
 import com.neighborsbear.caughtoncamera.api.PhotoRecords;
 import com.neighborsbear.caughtoncamera.client.Captions;

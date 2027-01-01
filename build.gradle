@@ -11,6 +11,11 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 // 시험할 때만 넣는 모드
 configurations { localRuntime; runtimeClasspath.extendsFrom localRuntime }
 
+// 시험할 때 켤 카메라 모드. 기본은 둘 다, -Pcameras=camera / -Pcameras=camerapture / -Pcameras=none
+def testCameras = project.hasProperty('cameras')
+        ? project.property('cameras').toString().split(',')*.trim().findAll { it && it != 'none' }
+        : ['camera', 'camerapture']
+
 repositories {
     exclusiveContent {
         forRepository { maven { url = 'https://api.modrinth.com/maven' } }
@@ -47,11 +52,17 @@ neoForge {
 }
 
 dependencies {
-    // Camera Mod는 All Rights Reserved. jar에 포함하지 않고 필요한 모드로만 참조한다.
-    implementation "maven.modrinth:camera-mod:${camera_version}"
+    // Camera Mod와 Camerapture는 선택 연동. 라이선스가 다르므로 jar에 포함하지 않고 컴파일할 때만 참조한다.
+    compileOnly "maven.modrinth:camera-mod:${camera_version}"
+    compileOnly "maven.modrinth:camerapture:${camerapture_version}"
     // 선택 연동. -Palone을 주면 연동 모드 없이 실행한다
     compileOnly "maven.modrinth:field-guide:${fieldguide_version}"
     compileOnly "maven.modrinth:rural-routes:${ruralroutes_version}"
+
+    // 개발 실행에 켤 카메라 모드
+    if (testCameras.contains('camera')) localRuntime "maven.modrinth:camera-mod:${camera_version}"
+    if (testCameras.contains('camerapture')) localRuntime "maven.modrinth:camerapture:${camerapture_version}"
+
     if (!project.hasProperty('alone')) {
         localRuntime "maven.modrinth:field-guide:${fieldguide_version}"
         localRuntime "maven.modrinth:rural-routes:${ruralroutes_version}"

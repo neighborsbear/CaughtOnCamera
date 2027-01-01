@@ -3,6 +3,7 @@ package com.neighborsbear.caughtoncamera;
 import com.mojang.logging.LogUtils;
 import com.neighborsbear.caughtoncamera.api.PhotoRecord;
 import com.neighborsbear.caughtoncamera.compat.FieldGuideCompat;
+import com.neighborsbear.caughtoncamera.compat.Mods;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -33,6 +34,7 @@ public final class CaughtOnCamera {
         container.registerConfig(ModConfig.Type.SERVER, Settings.SERVER);
         container.registerConfig(ModConfig.Type.CLIENT, Settings.CLIENT);
         if (ModList.get().isLoaded("fieldguide")) NeoForge.EVENT_BUS.addListener(FieldGuideCompat::photoTaken);
+        if (!Mods.CAMERA && !Mods.CAMERAPTURE) LOG.warn("Neither Camera Mod nor Camerapture is installed. Photos will not be recorded.");
     }
 
     public static ResourceLocation id(String path) {
